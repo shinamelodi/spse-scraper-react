@@ -1,0 +1,113 @@
+/* components/common/Navigation.css */
+.navbar-glass {
+  backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, 0.95) !important;
+  border-bottom: 1px solid rgba(0,0,0,0.1);
+}
+
+.dark-mode .navbar-glass {
+  background: rgba(26, 29, 32, 0.95) !important;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+.navbar-logo {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, #6f42c1 0%, #8e6ad1 100%);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white !important;
+}
+
+.nav-link-custom {
+  font-weight: 500;
+  padding: 0.5rem 1rem !important;
+  border-radius: 8px;
+  margin: 0 0.25rem;
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+.nav-link-custom:hover {
+  background: rgba(111, 66, 193, 0.1);
+}
+
+.nav-link-custom.active {
+  background: linear-gradient(135deg, #6f42c1 0%, #8e6ad1 100%);
+  color: white !important;
+}
+
+.nav-link-custom::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 2px;
+  background: linear-gradient(135deg, #6f42c1 0%, #8e6ad1 100%);
+  transition: width 0.3s ease;
+}
+
+.nav-link-custom:hover::after,
+.nav-link-custom.active::after {
+  width: 80%;
+}
+
+.btn-icon {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px !important;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 6px;
+  animation: pulse 2s infinite;
+}
+
+.badge-success .status-dot {
+  background: #198754;
+}
+
+.badge-danger .status-dot {
+  background: #dc3545;
+}
+
+/* Dropdown Menu */
+.dropdown-menu {
+  border: none;
+  border-radius: 12px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+  padding: 0.5rem;
+  min-width: 200px;
+}
+
+.dark-mode .dropdown-menu {
+  background: #2d3748;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+}
+
+.dropdown-item {
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin: 2px 0;
+  transition: all 0.2s ease;
+}
+
+.dropdown-item:hover {
+  background: rgba(111, 66, 193, 0.1);
+}
+
+.dark-mode .dropdown-item:hover {
+  background: rgba(142, 106, 209, 0.2);
+}

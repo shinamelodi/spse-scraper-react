@@ -1,0 +1,8 @@
+# docker/.gitignore
+.env
+backups/*.sql
+backups/*.sql.gz
+*.log
+ssl/*.pem
+ssl/*.crt
+ssl/*.key

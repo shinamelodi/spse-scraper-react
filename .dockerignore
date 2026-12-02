@@ -1,0 +1,14 @@
+node_modules
+**/node_modules
+**/__pycache__
+**/*.pyc
+.git
+.gitignore
+backup
+build
+cypress
+electron
+backend
+**/*.md
+**/*.bat
+**/*.cmd

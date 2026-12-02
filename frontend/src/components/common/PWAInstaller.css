@@ -1,0 +1,66 @@
+/* src/components/common/PWAInstaller.css */
+.pwa-modal .modal-content {
+  border-radius: 15px;
+  border: none;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+
+.pwa-benefits ul {
+  list-style: none;
+  padding-left: 0;
+}
+
+.pwa-benefits li {
+  padding: 8px 0;
+  border-bottom: 1px solid #eee;
+  display: flex;
+  align-items: center;
+}
+
+.pwa-benefits li:before {
+  content: "✓";
+  color: #28a745;
+  font-weight: bold;
+  margin-right: 10px;
+  font-size: 1.2em;
+}
+
+.instructions-mobile, .instructions-desktop {
+  background: #f8f9fa;
+  padding: 15px;
+  border-radius: 10px;
+  margin: 15px 0;
+}
+
+.instructions-mobile h6, .instructions-desktop h6 {
+  color: #6f42c1;
+  margin-bottom: 10px;
+}
+
+.instructions-mobile ol, .instructions-desktop ol {
+  padding-left: 20px;
+  margin-bottom: 0;
+}
+
+.instructions-mobile li, .instructions-desktop li {
+  padding: 5px 0;
+  font-size: 0.9rem;
+}
+
+.storage-info {
+  display: flex;
+  align-items: center;
+  color: #6c757d;
+  font-size: 0.85rem;
+  margin-top: 10px;
+}
+
+.install-btn {
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
