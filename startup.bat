@@ -1,27 +1,31 @@
 @echo off
-echo 🚀 Starting SPSE Scraper Backend Automatically...
+echo Starting SPSE Scraper Backend...
 echo.
 
-REM Change to your project directory
-cd /d "C:\Users\BP2JK JABAR\spse-scraper-react\backend"
+cd /d "%~dp0backend"
 
-REM Check if Python is installed
-python --version >nul 2>&1
-if errorlevel 1 (
-    echo ❌ Python not found! Installing Python...
-    REM Download and install Python
-    curl -o python-installer.exe https://www.python.org/ftp/python/3.11.0/python-3.11.0-amd64.exe
-    start /wait python-installer.exe /quiet InstallAllUsers=1 PrependPath=1
-    echo ✅ Python installed
+set PYTHON_CMD=
+py --version >nul 2>&1
+if not errorlevel 1 set PYTHON_CMD=py
+if "%PYTHON_CMD%"=="" (
+    python --version >nul 2>&1
+    if not errorlevel 1 set PYTHON_CMD=python
 )
 
-REM Check if required packages are installed
-echo 📦 Checking/installing required packages...
-pip install flask flask-cors requests beautifulsoup4 >nul 2>&1
-pip install werkzeug pyjwt >nul 2>&1
+if "%PYTHON_CMD%"=="" (
+    echo ERROR: Python not found! Install Python 3.11+ and try again.
+    pause
+    exit /b 1
+)
 
-REM Start backend
-echo 🌐 Starting backend on http://localhost:5000...
-python app.py
+echo Checking required packages...
+%PYTHON_CMD% -c "import flask, flask_cors, requests, bs4, jwt, werkzeug, dotenv" >nul 2>&1
+if errorlevel 1 (
+    echo Installing requirements from requirements.txt...
+    %PYTHON_CMD% -m pip install -r requirements.txt
+)
+
+echo Starting backend on http://127.0.0.1:5000...
+%PYTHON_CMD% app.py
 
 pause

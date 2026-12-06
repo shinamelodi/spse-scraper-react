@@ -14,24 +14,25 @@ export const useAuth = () => {
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
+  const [token, setToken] = useState(() => localStorage.getItem('token'));
   const [loading, setLoading] = useState(true);
   const [role, setRole] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   // Load user dari localStorage
   useEffect(() => {
-    const token = localStorage.getItem('token');
+    const savedToken = localStorage.getItem('token');
     const savedUser = localStorage.getItem('user');
     const savedRole = localStorage.getItem('userRole');
-    
-    console.log('Loading auth from localStorage:', { token: !!token, savedUser: !!savedUser, savedRole });
-    
-    if (token && savedUser) {
+
+    if (savedToken && savedUser) {
       try {
-        setUser(JSON.parse(savedUser));
-        setRole(savedRole);
+        const parsedUser = JSON.parse(savedUser);
+        setToken(savedToken);
+        setUser(parsedUser);
+        setRole(savedRole || parsedUser.role || 'vendor');
         setIsAuthenticated(true);
-        apiClient.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+        apiClient.defaults.headers.common['Authorization'] = `Bearer ${savedToken}`;
       } catch (e) {
         console.error('Error parsing user:', e);
       }
@@ -42,47 +43,33 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password, selectedRole) => {
     try {
       setLoading(true);
-      
-      console.log('🔐 LOGIN ATTEMPT:', { email, selectedRole });
-      
-      // Cek apakah apiClient tersedia
-      if (!apiClient) {
-        console.error('apiClient is undefined!');
-        return { success: false, error: 'API Client tidak tersedia' };
-      }
-      
+
       const response = await apiClient.post('/auth/login', {
-        email: email,
-        password: password,
+        email,
+        password,
         role: selectedRole
       });
-      
-      console.log('📦 API RESPONSE:', response.data);
-      
+
       if (response.data.success) {
-        const { token, user: userData } = response.data;
-        
-        localStorage.setItem('token', token);
+        const { token: newToken, user: userData } = response.data;
+
+        localStorage.setItem('token', newToken);
         localStorage.setItem('user', JSON.stringify(userData));
         localStorage.setItem('userRole', userData.role);
-        
-        apiClient.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-        
+
+        apiClient.defaults.headers.common['Authorization'] = `Bearer ${newToken}`;
+
+        setToken(newToken);
         setUser(userData);
         setRole(userData.role);
         setIsAuthenticated(true);
-        
-        console.log('✅ LOGIN SUCCESS! Redirecting to:', `/dashboard/${userData.role}`);
+
         window.location.href = `/dashboard/${userData.role}`;
-        
+
         return { success: true };
-      } else {
-        console.log('❌ LOGIN FAILED:', response.data.message);
-        return { success: false, error: response.data.message };
       }
+      return { success: false, error: response.data.message };
     } catch (error) {
-      console.error('❌ LOGIN EXCEPTION:', error);
-      console.error('Error details:', error.response?.data);
       return { success: false, error: error.response?.data?.message || error.message };
     } finally {
       setLoading(false);
@@ -92,9 +79,7 @@ export const AuthProvider = ({ children }) => {
   const register = async (userData, selectedRole) => {
     try {
       setLoading(true);
-      
-      console.log('📝 REGISTER ATTEMPT:', { email: userData.email, role: selectedRole });
-      
+
       const response = await apiClient.post('/auth/register', {
         name: userData.name,
         email: userData.email,
@@ -102,25 +87,49 @@ export const AuthProvider = ({ children }) => {
         role: selectedRole,
         company_name: userData.company_name || ''
       });
-      
-      console.log('📦 REGISTER RESPONSE:', response.data);
-      
+
       return { success: true, data: response.data };
-      
     } catch (error) {
-      console.error('❌ REGISTER ERROR:', error);
       return { success: false, error: error.response?.data?.message || 'Registrasi gagal' };
     } finally {
       setLoading(false);
     }
   };
 
+  const updateProfile = async (name, companyName = user?.company_name || '') => {
+    const response = await apiClient.put('/auth/profile', {
+      name,
+      company_name: companyName
+    });
+
+    if (!response.data.success) {
+      throw new Error(response.data.message || 'Gagal memperbarui profil');
+    }
+
+    const updatedUser = response.data.user;
+    localStorage.setItem('user', JSON.stringify(updatedUser));
+    setUser(updatedUser);
+    return updatedUser;
+  };
+
+  const changePassword = async (currentPassword, newPassword) => {
+    const response = await apiClient.post('/auth/change-password', {
+      currentPassword,
+      newPassword
+    });
+
+    if (!response.data.success) {
+      throw new Error(response.data.message || 'Gagal mengubah password');
+    }
+    return true;
+  };
+
   const logout = () => {
-    console.log('🔓 Logging out...');
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     localStorage.removeItem('userRole');
     delete apiClient.defaults.headers.common['Authorization'];
+    setToken(null);
     setUser(null);
     setRole(null);
     setIsAuthenticated(false);
@@ -129,10 +138,13 @@ export const AuthProvider = ({ children }) => {
 
   const value = {
     user,
+    token,
     role,
     loading,
     login,
     register,
+    updateProfile,
+    changePassword,
     logout,
     isAuthenticated,
     isPPK: role === 'ppk',

@@ -59,11 +59,11 @@ const HistoryPage = () => {
         setHistory(data.history);
         setPagination(data.pagination);
       } else {
-        showNotification('error', 'Gagal mengambil riwayat pencarian');
+        showNotification('Gagal mengambil riwayat pencarian', 'error');
       }
     } catch (error) {
       console.error('Error fetching history:', error);
-      showNotification('error', 'Terjadi kesalahan saat mengambil data');
+      showNotification('Terjadi kesalahan saat mengambil data', 'error');
     } finally {
       setLoading(false);
     }
@@ -104,15 +104,15 @@ const HistoryPage = () => {
       const data = await response.json();
       
       if (data.success) {
-        showNotification('success', 'Riwayat berhasil dihapus');
+        showNotification('Riwayat berhasil dihapus', 'success');
         fetchHistory(pagination.page);
         fetchStats();
       } else {
-        showNotification('error', 'Gagal menghapus riwayat');
+        showNotification('Gagal menghapus riwayat', 'error');
       }
     } catch (error) {
       console.error('Error deleting history:', error);
-      showNotification('error', 'Terjadi kesalahan');
+      showNotification('Terjadi kesalahan', 'error');
     }
   };
 
@@ -131,15 +131,15 @@ const HistoryPage = () => {
       const data = await response.json();
       
       if (data.success) {
-        showNotification('success', 'Semua riwayat berhasil dihapus');
+        showNotification('Semua riwayat berhasil dihapus', 'success');
         setHistory([]);
         fetchStats();
       } else {
-        showNotification('error', 'Gagal menghapus riwayat');
+        showNotification('Gagal menghapus riwayat', 'error');
       }
     } catch (error) {
       console.error('Error clearing history:', error);
-      showNotification('error', 'Terjadi kesalahan');
+      showNotification('Terjadi kesalahan', 'error');
     }
   };
 

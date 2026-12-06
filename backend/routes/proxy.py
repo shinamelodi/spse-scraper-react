@@ -2,6 +2,9 @@
 Proxy routes untuk mengatasi CORS
 """
 from flask import Blueprint, request, jsonify, Response
+import html
+import json
+from urllib.parse import quote_plus
 import requests
 
 proxy_bp = Blueprint('proxy', __name__)
@@ -86,18 +89,20 @@ def api_proxy_open():
         print(f"🔗 [Proxy Open] Redirect ke: {url}")
         
         # Redirect langsung ke URL SPSE
+        safe_url_html = html.escape(url, quote=True)
+        safe_url_js = json.dumps(url)
         return f'''
         <!DOCTYPE html>
         <html>
         <head>
-            <meta http-equiv="refresh" content="0; url={url}">
+            <meta http-equiv="refresh" content="0; url={safe_url_html}">
             <script>
-                window.location.href = "{url}";
+                window.location.href = {safe_url_js};
             </script>
         </head>
         <body>
             <p>Redirecting to SPSE...</p>
-            <a href="{url}">Click here if not redirected</a>
+            <a href="{safe_url_html}">Click here if not redirected</a>
         </body>
         </html>
         '''
@@ -115,22 +120,24 @@ def api_proxy_lpjk():
         if not keyword:
             return jsonify({'status': 'error', 'message': 'Keyword parameter required'}), 400
         
-        url = f'https://lpjk.pu.go.id/pencarian-bu-index?key={keyword}'
-        
+        url = f'https://lpjk.pu.go.id/pencarian-bu-index?key={quote_plus(keyword)}'
+        safe_url_html = html.escape(url, quote=True)
+        safe_url_js = json.dumps(url)
+
         print(f"🔗 [Proxy LPJK] Redirect ke: {url}")
-        
+
         return f'''
         <!DOCTYPE html>
         <html>
         <head>
-            <meta http-equiv="refresh" content="0; url={url}">
+            <meta http-equiv="refresh" content="0; url={safe_url_html}">
             <script>
-                window.location.href = "{url}";
+                window.location.href = {safe_url_js};
             </script>
         </head>
         <body>
             <p>Redirecting to LPJK PU...</p>
-            <a href="{url}">Click here if not redirected</a>
+            <a href="{safe_url_html}">Click here if not redirected</a>
             <p><small>Note: LPJK website menggunakan Cloudflare protection, data tidak bisa di-scrape langsung.</small></p>
         </body>
         </html>

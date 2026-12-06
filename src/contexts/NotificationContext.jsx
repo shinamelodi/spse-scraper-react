@@ -16,22 +16,26 @@ export const useNotification = () => {
 export const NotificationProvider = ({ children }) => {
   const [notifications, setNotifications] = useState([]);
 
-  // Show notification - main function
-  const showNotification = useCallback((message, type = 'info', duration = 5000) => {
-    const id = Date.now();
+  // Show notification - supports (message, type, duration) or ({ message, type, duration })
+  const showNotification = useCallback((messageOrObj, type = 'info', duration = 5000) => {
+    const isObj = messageOrObj && typeof messageOrObj === 'object';
+    const message = isObj ? (messageOrObj.message || '') : messageOrObj;
+    const finalType = isObj ? (messageOrObj.type || type) : type;
+    const finalDuration = isObj ? (messageOrObj.duration || duration) : duration;
+
+    const id = Date.now() + Math.random();
     const newNotification = {
       id,
       message,
-      type,
+      type: finalType,
       timestamp: new Date()
     };
 
     setNotifications(prev => [...prev, newNotification]);
 
-    // Auto remove after duration
     setTimeout(() => {
       setNotifications(prev => prev.filter(n => n.id !== id));
-    }, duration);
+    }, finalDuration);
   }, []);
 
   // Convenience methods

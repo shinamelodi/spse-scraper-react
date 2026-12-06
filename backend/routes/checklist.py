@@ -1,96 +1,138 @@
-# backend/routes/checklist.py - Simple version
-from flask import Blueprint, request, jsonify, g, current_app
-from functools import wraps
-import jwt
+# backend/routes/checklist.py
+import json
+from flask import Blueprint, jsonify, request
+from utils.auth import token_required
+from utils.database import get_db_connection
 
 checklist_bp = Blueprint('checklist', __name__)
 
-def login_required(f):
-    @wraps(f)
-    def decorated_function(*args, **kwargs):
-        auth_header = request.headers.get('Authorization')
-        
-        if not auth_header:
-            return jsonify({'error': 'Token diperlukan'}), 401
-        
-        try:
-            token = auth_header.split(' ')[1]
-            payload = jwt.decode(token, current_app.config['JWT_SECRET_KEY'], algorithms=['HS256'])
-            g.user_id = payload['user_id']
-            g.user_role = payload.get('role', 'vendor')
-        except Exception as e:
-            return jsonify({'error': f'Token invalid: {str(e)}'}), 401
-        
-        return f(*args, **kwargs)
-    
-    return decorated_function
 
 @checklist_bp.route('/packages', methods=['GET'])
-@login_required
-def get_packages():
-    """Get all checklist packages - Simple version"""
+@token_required
+def get_packages(current_user):
+    """Get all checklist packages for current user"""
+    role = request.args.get('role')
+    module = request.args.get('module')
+
+    conn = get_db_connection()
     try:
-        role = request.args.get('role')
-        module = request.args.get('module')
-        
-        print(f"GET /packages - user_id: {g.user_id}, role: {role}, module: {module}")
-        
-        # Untuk sementara, kembalikan array kosong
-        return jsonify({
-            'success': True,
-            'packages': []
-        })
-        
-    except Exception as e:
-        print(f"Error in get_packages: {str(e)}")
-        return jsonify({'success': True, 'packages': []})
+        query = 'SELECT package_id, package_name, role, module, items_json, updated_at FROM checklist_packages WHERE user_id = ?'
+        params = [current_user['id']]
+        if role:
+            query += ' AND role = ?'
+            params.append(role)
+        if module:
+            query += ' AND module = ?'
+            params.append(module)
+        query += ' ORDER BY updated_at DESC'
+
+        rows = conn.execute(query, params).fetchall()
+        packages = []
+        for row in rows:
+            items = json.loads(row['items_json']) if row['items_json'] else {}
+            packages.append({
+                'id': row['package_id'],
+                'name': row['package_name'],
+                'role': row['role'],
+                'module': row['module'],
+                'items': items,
+                'lastUpdated': row['updated_at'],
+            })
+        return jsonify({'success': True, 'packages': packages})
+    finally:
+        conn.close()
+
 
 @checklist_bp.route('/progress', methods=['GET'])
-@login_required
-def get_progress():
-    """Get checklist progress - Simple version"""
+@token_required
+def get_progress(current_user):
+    """Get checklist progress for a package"""
+    package_id = request.args.get('packageId', '')
+    role = request.args.get('role', 'vendor')
+    module = request.args.get('module', '')
+
+    conn = get_db_connection()
     try:
-        return jsonify({'success': True, 'items': {}})
-    except Exception as e:
-        return jsonify({'success': True, 'items': {}})
+        row = conn.execute(
+            '''SELECT package_name, items_json, updated_at
+               FROM checklist_packages
+               WHERE user_id = ? AND role = ? AND module = ? AND package_id = ?''',
+            (current_user['id'], role, module, package_id)
+        ).fetchone()
+        if not row:
+            return jsonify({'success': True, 'items': {}, 'packageName': ''})
+        return jsonify({
+            'success': True,
+            'packageName': row['package_name'],
+            'items': json.loads(row['items_json']) if row['items_json'] else {},
+            'lastUpdated': row['updated_at'],
+        })
+    finally:
+        conn.close()
+
+
+def _upsert_checklist_progress(user_id, data):
+    package_id = str(data.get('packageId') or '').strip()
+    package_name = data.get('packageName', '')
+    role = data.get('role', 'vendor')
+    module = data.get('module', '')
+    items = data.get('items', {})
+
+    if not package_id:
+        return jsonify({'success': False, 'error': 'packageId diperlukan'}), 400
+
+    conn = get_db_connection()
+    try:
+        conn.execute(
+            '''INSERT INTO checklist_packages (user_id, package_id, package_name, role, module, items_json, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+               ON CONFLICT(user_id, role, module, package_id)
+               DO UPDATE SET
+                 package_name = excluded.package_name,
+                 items_json = excluded.items_json,
+                 updated_at = CURRENT_TIMESTAMP''',
+            (user_id, package_id, package_name, role, module, json.dumps(items))
+        )
+        conn.commit()
+        return jsonify({'success': True})
+    finally:
+        conn.close()
+
 
 @checklist_bp.route('/progress', methods=['POST'])
-@login_required
-def save_progress():
-    """Save checklist progress - Simple version"""
-    try:
-        print(f"POST /progress - data received")
-        return jsonify({'success': True})
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+@checklist_bp.route('/sync', methods=['POST'])
+@token_required
+def save_progress(current_user):
+    """Save or sync checklist progress for a package"""
+    return _upsert_checklist_progress(current_user['id'], request.get_json() or {})
+
 
 @checklist_bp.route('/packages', methods=['POST'])
-@login_required
-def create_package():
-    """Create package - Simple version"""
-    try:
-        data = request.get_json()
-        print(f"POST /packages - data: {data}")
-        return jsonify({'success': True})
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+@token_required
+def create_package(current_user):
+    """Create or update a checklist package"""
+    return _upsert_checklist_progress(current_user['id'], request.get_json() or {})
+
 
 @checklist_bp.route('/packages/<package_id>', methods=['DELETE'])
-@login_required
-def delete_package(package_id):
-    """Delete package - Simple version"""
-    try:
-        print(f"DELETE /packages/{package_id}")
-        return jsonify({'success': True})
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+@token_required
+def delete_package(current_user, package_id):
+    """Delete checklist package"""
+    role = request.args.get('role')
+    module = request.args.get('module')
 
-@checklist_bp.route('/sync', methods=['POST'])
-@login_required
-def sync_all():
-    """Sync all data - Simple version"""
+    conn = get_db_connection()
     try:
-        print(f"POST /sync - data received")
+        query = 'DELETE FROM checklist_packages WHERE user_id = ? AND package_id = ?'
+        params = [current_user['id'], package_id]
+        if role:
+            query += ' AND role = ?'
+            params.append(role)
+        if module:
+            query += ' AND module = ?'
+            params.append(module)
+        conn.execute(query, params)
+        conn.commit()
         return jsonify({'success': True})
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
+    finally:
+        conn.close()

@@ -1,6 +1,7 @@
 """
 LPSE routes
 """
+from datetime import datetime
 from flask import Blueprint, jsonify
 from config import Config, LPSE_DATABASE
 

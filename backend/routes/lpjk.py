@@ -196,3 +196,15 @@ def api_export_sbu():
         import traceback
         traceback.print_exc()
         return jsonify({'status': 'error', 'message': f'Export error: {str(e)}'}), 500
+
+
+@lpjk_bp.route('/sbu/detail/<id_sbu>', methods=['GET'])
+def api_get_sbu_detail(id_sbu):
+    """Get detail SBU by ID"""
+    results = sbu_service.search_sbu(id_sbu, 'nama', limit=10)
+    for item in results:
+        if item.get('id_sbu', '').lower() == id_sbu.lower():
+            return jsonify({'status': 'success', 'data': item})
+    if results:
+        return jsonify({'status': 'success', 'data': results[0]})
+    return jsonify({'status': 'error', 'message': 'Data SBU tidak ditemukan'}), 404
